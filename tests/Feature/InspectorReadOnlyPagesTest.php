@@ -98,6 +98,37 @@ class InspectorReadOnlyPagesTest extends TestCase
         $this->post(route('review.seasons.index'))->assertStatus(405);
     }
 
+    public function test_review_timeline_handles_diary_events_with_a_deleted_actor(): void
+    {
+        $farm = $this->createFarm('Nông hộ người ghi đã xóa');
+        $farmer = User::factory()->create([
+            'role' => 'farmer',
+            'farm_id' => $farm->id,
+        ]);
+        $plot = $farm->plots()->create(['name' => 'Thửa có nhật ký cũ', 'area_m2' => 1000]);
+        $crop = Crop::create(['name' => 'Rau có nhật ký cũ']);
+        $season = $this->createSeason($plot, $crop, 'active');
+        $event = $season->diaryEvents()->create([
+            'user_id' => $farmer->id,
+            'type' => 'sowing',
+            'event_at' => '2026-01-03 08:00:00',
+            'note' => 'Nhật ký vẫn được bảo toàn.',
+        ]);
+        $farmer->delete();
+        $inspector = User::factory()->create(['role' => 'inspector']);
+
+        $this->actingAs($inspector)
+            ->get(route('review.seasons.show', $season))
+            ->assertOk()
+            ->assertSee('Ghi bởi Tài khoản đã xóa')
+            ->assertSee('Nhật ký vẫn được bảo toàn.');
+
+        $this->assertDatabaseHas('diary_events', [
+            'id' => $event->id,
+            'user_id' => null,
+        ]);
+    }
+
     public function test_alerts_list_expired_batches_low_stock_and_events_using_disallowed_materials(): void
     {
         $this->travelTo('2026-12-20 12:00:00');

@@ -76,7 +76,7 @@
                         <th scope="col">Vật tư</th>
                         <th scope="col">Loại</th>
                         <th scope="col">Số lô</th>
-                        <th scope="col">Tổng tồn</th>
+                        <th scope="col">Tồn còn hạn</th>
                         <th scope="col">Trạng thái</th>
                         <th scope="col" class="text-end">Chi tiết</th>
                     </tr>

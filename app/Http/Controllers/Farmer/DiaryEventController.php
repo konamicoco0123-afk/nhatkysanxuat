@@ -21,6 +21,7 @@ class DiaryEventController extends Controller
     public function create(Request $request, Season $season): View
     {
         $season = $this->ownedSeason($request, $season);
+        $this->ensureSeasonAcceptsDiary($season);
 
         return view('diary_events.form', [
             'season' => $season,
@@ -42,6 +43,7 @@ class DiaryEventController extends Controller
     public function edit(Request $request, Season $season, DiaryEvent $event): View
     {
         $season = $this->ownedSeason($request, $season);
+        $this->ensureSeasonAcceptsDiary($season);
         $event = $season->diaryEvents()->with('materialBatch.material')->findOrFail($event->id);
 
         return view('diary_events.form', [
@@ -80,6 +82,11 @@ class DiaryEventController extends Controller
             ->visibleTo($request->user())
             ->with(['plot:id,name,farm_id', 'crop:id,name'])
             ->findOrFail($season->id);
+    }
+
+    private function ensureSeasonAcceptsDiary(Season $season): void
+    {
+        abort_if($season->status !== 'active' || $season->harvestLots()->exists(), 404);
     }
 
     /**

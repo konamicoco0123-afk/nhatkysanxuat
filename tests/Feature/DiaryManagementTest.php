@@ -426,6 +426,55 @@ class DiaryManagementTest extends TestCase
         $this->assertSame('Nhật ký trước khi đóng mùa vụ.', $event->fresh()->note);
     }
 
+    public function test_closed_or_harvested_seasons_do_not_open_diary_forms(): void
+    {
+        [$closedFarmer, $closedSeason] = $this->createFarmerSeason();
+        $closedEvent = $closedSeason->diaryEvents()->create([
+            'user_id' => $closedFarmer->id,
+            'type' => 'sowing',
+            'event_at' => now()->subDay(),
+            'note' => 'Nhật ký mùa vụ đã đóng.',
+        ]);
+        $closedSeason->update([
+            'status' => 'closed',
+            'ended_at' => today()->toDateString(),
+        ]);
+
+        $harvestedFarmer = $closedFarmer;
+        $harvestedSeason = $closedSeason->plot->seasons()->create([
+            'crop_id' => $closedSeason->crop_id,
+            'started_at' => today()->toDateString(),
+        ]);
+        $harvestedEvent = $harvestedSeason->diaryEvents()->create([
+            'user_id' => $harvestedFarmer->id,
+            'type' => 'sowing',
+            'event_at' => now()->subDay(),
+            'note' => 'Nhật ký mùa vụ đã thu hoạch.',
+        ]);
+        $harvestedSeason->harvestLots()->create([
+            'lot_code' => 'LOT-20261220-GET1',
+            'harvested_at' => now(),
+            'quantity_kg' => '5.000',
+        ]);
+
+        $this->actingAs($closedFarmer)
+            ->get(route('farmer.seasons.events.create', $closedSeason))
+            ->assertNotFound();
+
+        $this->get(route('farmer.seasons.events.edit', [$closedSeason, $closedEvent]))
+            ->assertNotFound();
+
+        $this->get(route('farmer.seasons.harvest-lots.create', $closedSeason))
+            ->assertNotFound();
+
+        $this->actingAs($harvestedFarmer)
+            ->get(route('farmer.seasons.events.create', $harvestedSeason))
+            ->assertNotFound();
+
+        $this->get(route('farmer.seasons.events.edit', [$harvestedSeason, $harvestedEvent]))
+            ->assertNotFound();
+    }
+
     private function createFarmerSeason(): array
     {
         $farm = Farm::create(['name' => 'Nông hộ thử nghiệm']);

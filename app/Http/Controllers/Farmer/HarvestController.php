@@ -21,6 +21,7 @@ class HarvestController extends Controller
     public function create(Request $request, Season $season): View
     {
         $season = $this->ownedSeason($request, $season);
+        abort_if($season->status !== 'active', 404);
         Gate::authorize('create', [HarvestLot::class, $season]);
 
         return view('harvest_lots.create', [

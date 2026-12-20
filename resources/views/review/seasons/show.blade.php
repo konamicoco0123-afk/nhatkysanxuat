@@ -52,7 +52,7 @@
                             @endif
                         </div>
                         @unless ($isHarvestLot)
-                            <span class="small text-secondary">Ghi bởi {{ $activity->user->name }}</span>
+                            <span class="small text-secondary">Ghi bởi {{ $activity->user?->name ?? 'Tài khoản đã xóa' }}</span>
                         @endunless
                     </div>
                 </div>

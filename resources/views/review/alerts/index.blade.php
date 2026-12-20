@@ -47,7 +47,7 @@
                 <thead class="table-light">
                     <tr>
                         <th scope="col">Vật tư</th>
-                        <th scope="col">Tổng tồn</th>
+                        <th scope="col">Tồn còn hạn</th>
                     </tr>
                 </thead>
                 <tbody>
