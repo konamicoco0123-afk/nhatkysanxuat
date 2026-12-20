@@ -111,6 +111,8 @@ class InspectorReadOnlyPagesTest extends TestCase
         $season = $this->createSeason($plot, $crop, 'active');
         $expiredMaterial = $this->createMaterial('Thuốc hết hạn', 'pesticide');
         $this->createBatch($expiredMaterial, 'EXP-001', '2026-12-19', 5);
+        $expiredOnlyMaterial = $this->createMaterial('Vật tư chỉ còn lô hết hạn', 'fertilizer');
+        $this->createBatch($expiredOnlyMaterial, 'EXP-ONLY-001', '2026-12-19', 50);
         $todayMaterial = $this->createMaterial('Vật tư hết hạn hôm nay', 'fertilizer');
         $this->createBatch($todayMaterial, 'TODAY-001', '2026-12-20', 8);
         $lowStockMaterial = $this->createMaterial('Phân tồn thấp', 'fertilizer');
@@ -147,6 +149,7 @@ class InspectorReadOnlyPagesTest extends TestCase
             ->assertDontSee('TODAY-001')
             ->assertSee('Phân tồn thấp')
             ->assertSee('9,000')
+            ->assertSee('0,000 kg')
             ->assertDontSee('Vật tư đúng ngưỡng')
             ->assertSee('Sự kiện dùng thuốc không còn được phép')
             ->assertDontSee('Sự kiện dùng thuốc vẫn được phép');

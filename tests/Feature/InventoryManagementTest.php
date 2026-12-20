@@ -131,16 +131,21 @@ class InventoryManagementTest extends TestCase
         $lowStock = $this->createMaterial('Phân tồn thấp');
         $expired = $this->createMaterial('Thuốc hết hạn', 'pesticide');
         $soonToExpire = $this->createMaterial('Phân sắp hết hạn');
+        $expiredOnly = $this->createMaterial('Vật tư chỉ có lô hết hạn');
 
         $expiredBatch = $this->createBatch($expired, 'LO-HET-HAN', '2026-12-19', 5);
         $soonBatch = $this->createBatch($soonToExpire, 'LO-SAP-HET-HAN', '2027-01-05', 8);
         $this->createBatch($lowStock, 'LO-TON-THAP', '2027-12-20', 4);
+        $this->createBatch($expiredOnly, 'LO-CHI-HET-HAN', '2026-12-19', 50);
 
         $this->actingAs($officer)
             ->get(route('officer.inventory.index'))
             ->assertOk()
             ->assertSee('Cảnh báo tồn kho thấp')
             ->assertSee('Phân tồn thấp')
+            ->assertSee('Vật tư chỉ có lô hết hạn')
+            ->assertSee('còn 0,000 kg')
+            ->assertDontSee('50,000 kg')
             ->assertSee('Cảnh báo hạn sử dụng')
             ->assertSee('Đã hết hạn')
             ->assertSee('Sắp hết hạn');

@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Crop;
+use App\Models\Farm;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -77,6 +79,39 @@ class ProfileTest extends TestCase
 
         $this->assertGuest();
         $this->assertNull($user->fresh());
+    }
+
+    public function test_deleting_a_user_preserves_diary_events_and_clears_the_actor_reference(): void
+    {
+        $farm = Farm::create(['name' => 'Nông hộ lưu nhật ký']);
+        $user = User::factory()->create([
+            'role' => 'farmer',
+            'farm_id' => $farm->id,
+        ]);
+        $plot = $farm->plots()->create(['name' => 'Thửa nhật ký', 'area_m2' => 1000]);
+        $crop = Crop::create(['name' => 'Rau ghi nhận']);
+        $season = $plot->seasons()->create([
+            'crop_id' => $crop->id,
+            'started_at' => today()->toDateString(),
+        ]);
+        $event = $season->diaryEvents()->create([
+            'user_id' => $user->id,
+            'type' => 'sowing',
+            'event_at' => now(),
+            'note' => 'Bản ghi cần được giữ lại.',
+        ]);
+
+        $this->actingAs($user)
+            ->delete('/profile', ['password' => 'password'])
+            ->assertRedirect('/');
+
+        $this->assertGuest();
+        $this->assertNull($user->fresh());
+        $this->assertDatabaseHas('diary_events', [
+            'id' => $event->id,
+            'user_id' => null,
+            'note' => 'Bản ghi cần được giữ lại.',
+        ]);
     }
 
     public function test_correct_password_must_be_provided_to_delete_account(): void

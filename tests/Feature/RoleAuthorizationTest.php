@@ -61,21 +61,25 @@ class RoleAuthorizationTest extends TestCase
         $this->get(route('profile.edit'))->assertOk();
     }
 
-    public function test_inspector_can_view_dashboard_but_cannot_submit_profile_changes(): void
+    public function test_inspector_can_access_and_update_their_profile(): void
     {
         $inspector = User::factory()->create(['role' => 'inspector']);
 
         $this->actingAs($inspector)
             ->get(route('inspector.dashboard'))
             ->assertOk()
-            ->assertSee('chỉ có quyền xem');
+            ->assertSee('chỉ có quyền xem')
+            ->assertSee('Tài khoản');
 
         $this->patch(route('profile.update'), [
-            'name' => 'Tên đã bị đổi',
+            'name' => 'Tên kiểm định viên mới',
             'email' => $inspector->email,
-        ])->assertForbidden();
+        ])
+            ->assertRedirect(route('profile.edit'))
+            ->assertSessionHas('status', 'profile-updated');
 
-        $this->assertSame($inspector->name, $inspector->fresh()->name);
+        $this->assertSame('Tên kiểm định viên mới', $inspector->fresh()->name);
+        $this->assertSame('inspector', $inspector->fresh()->role);
     }
 
     public function test_farmer_scopes_and_policies_restrict_records_to_their_own_farm(): void

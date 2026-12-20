@@ -5,7 +5,6 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <title>{{ config('app.name', 'Nhật ký sản xuất VietGAP') }}</title>
-        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="bg-light">
@@ -20,7 +19,7 @@
                         <a class="nav-link" href="/">Trang chủ</a>
                         @auth
                             <a class="nav-link" href="{{ route('dashboard') }}">Bảng điều khiển</a>
-                            @if (auth()->user()->hasRole('farmer', 'officer'))
+                            @if (auth()->user()->hasRole('farmer', 'officer', 'inspector'))
                                 <a class="nav-link" href="{{ route('profile.edit') }}">Tài khoản</a>
                             @endif
                             @if (auth()->user()->hasRole('officer'))
@@ -65,7 +64,6 @@
             {{ $slot }}
         </main>
 
-        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
         @stack('scripts')
     </body>
 </html>

@@ -21,7 +21,10 @@ class DiaryService
     public function create(Season $season, User $user, array $attributes): DiaryEvent
     {
         return DB::transaction(function () use ($season, $user, $attributes): DiaryEvent {
+            $season = $this->lockSeasonForUpdate($season);
             $this->ensureSeasonBelongsToUser($season, $user);
+            $this->ensureSeasonIsActive($season);
+            $this->ensureSeasonHasNoHarvestLots($season);
 
             $batchId = $this->batchIdFor($attributes);
             $quantityMilli = $this->quantityMilliFor($attributes);
@@ -56,12 +59,16 @@ class DiaryService
     public function update(Season $season, DiaryEvent $diaryEvent, User $user, array $attributes): DiaryEvent
     {
         return DB::transaction(function () use ($season, $diaryEvent, $user, $attributes): DiaryEvent {
+            $season = $this->lockSeasonForUpdate($season);
             $this->ensureSeasonBelongsToUser($season, $user);
 
             $event = DiaryEvent::query()
                 ->where('season_id', $season->id)
                 ->lockForUpdate()
                 ->findOrFail($diaryEvent->id);
+
+            $this->ensureSeasonIsActive($season);
+            $this->ensureSeasonHasNoHarvestLots($season);
 
             $oldBatchId = $event->material_batch_id;
             $oldQuantityMilli = $oldBatchId === null ? 0 : $this->toMilli($event->quantity);
@@ -106,12 +113,16 @@ class DiaryService
     public function delete(Season $season, DiaryEvent $diaryEvent, User $user): void
     {
         DB::transaction(function () use ($season, $diaryEvent, $user): void {
+            $season = $this->lockSeasonForUpdate($season);
             $this->ensureSeasonBelongsToUser($season, $user);
 
             $event = DiaryEvent::query()
                 ->where('season_id', $season->id)
                 ->lockForUpdate()
                 ->findOrFail($diaryEvent->id);
+
+            $this->ensureSeasonIsActive($season);
+            $this->ensureSeasonHasNoHarvestLots($season);
 
             if ($event->material_batch_id !== null) {
                 $batch = $this->lockBatches([$event->material_batch_id])->get($event->material_batch_id);
@@ -126,6 +137,29 @@ class DiaryService
     {
         if (! $user->hasRole('farmer') || ! $season->plot()->where('farm_id', $user->farm_id)->exists()) {
             throw new AuthorizationException('Bạn không có quyền ghi nhật ký cho mùa vụ này.');
+        }
+    }
+
+    private function lockSeasonForUpdate(Season $season): Season
+    {
+        return Season::query()->whereKey($season->id)->lockForUpdate()->findOrFail($season->id);
+    }
+
+    private function ensureSeasonIsActive(Season $season): void
+    {
+        if ($season->status !== 'active') {
+            throw ValidationException::withMessages([
+                'diary_event' => 'Mùa vụ đã đóng; không thể thêm, chỉnh sửa hoặc xóa nhật ký.',
+            ]);
+        }
+    }
+
+    private function ensureSeasonHasNoHarvestLots(Season $season): void
+    {
+        if ($season->harvestLots()->exists()) {
+            throw ValidationException::withMessages([
+                'diary_event' => 'Không thể thêm, chỉnh sửa hoặc xóa nhật ký vì mùa vụ đã có lô thu hoạch.',
+            ]);
         }
     }
 

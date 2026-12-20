@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\DiaryEvent;
 use App\Models\HarvestLot;
 use App\Models\Season;
 use App\Models\User;
@@ -31,19 +30,24 @@ class HarvestService
             return null;
         }
 
-        $latestSpray = $sprayEvents->first();
-        $limitingSpray = $sprayEvents
-            ->sortByDesc(fn (DiaryEvent $event): int => (int) ($event->materialBatch?->material?->phi_days ?? 0))
-            ->first();
-        $phiDays = (int) ($limitingSpray->materialBatch?->material?->phi_days ?? 0);
-        $lastSprayedAt = $latestSpray->event_at->copy()->startOfDay();
+        $limitingPeriod = null;
 
-        return [
-            'last_sprayed_at' => $lastSprayedAt,
-            'required_date' => $lastSprayedAt->copy()->addDays($phiDays),
-            'phi_days' => $phiDays,
-            'material_name' => $limitingSpray->materialBatch?->material?->name ?? 'không xác định',
-        ];
+        foreach ($sprayEvents as $sprayEvent) {
+            $lastSprayedAt = $sprayEvent->event_at->copy()->startOfDay();
+            $phiDays = (int) ($sprayEvent->materialBatch?->material?->phi_days ?? 0);
+            $requiredDate = $lastSprayedAt->copy()->addDays($phiDays);
+
+            if ($limitingPeriod === null || $requiredDate->gt($limitingPeriod['required_date'])) {
+                $limitingPeriod = [
+                    'last_sprayed_at' => $lastSprayedAt,
+                    'required_date' => $requiredDate,
+                    'phi_days' => $phiDays,
+                    'material_name' => $sprayEvent->materialBatch?->material?->name ?? 'không xác định',
+                ];
+            }
+        }
+
+        return $limitingPeriod;
     }
 
     /**
@@ -52,7 +56,9 @@ class HarvestService
     public function create(Season $season, User $user, array $attributes): HarvestLot
     {
         return DB::transaction(function () use ($season, $user, $attributes): HarvestLot {
+            $season = Season::query()->whereKey($season->id)->lockForUpdate()->findOrFail($season->id);
             $this->ensureSeasonBelongsToUser($season, $user);
+            $this->ensureSeasonIsActive($season);
             $this->ensureWithholdingPeriodHasPassed($season, $attributes['harvested_at']);
 
             $harvestedAt = Carbon::parse($attributes['harvested_at']);
@@ -73,6 +79,15 @@ class HarvestService
         }
     }
 
+    private function ensureSeasonIsActive(Season $season): void
+    {
+        if ($season->status !== 'active') {
+            throw ValidationException::withMessages([
+                'harvested_at' => 'Mùa vụ đã đóng; không thể tạo lô thu hoạch.',
+            ]);
+        }
+    }
+
     private function ensureWithholdingPeriodHasPassed(Season $season, string $harvestedAt): void
     {
         $period = $this->withholdingPeriod($season);
@@ -82,9 +97,10 @@ class HarvestService
         }
 
         $harvestDate = Carbon::parse($harvestedAt)->startOfDay();
+        $requiredDate = $period['required_date']->copy()->startOfDay();
 
-        if ($harvestDate->lt($period['required_date'])) {
-            $remainingDays = (int) $harvestDate->diffInDays($period['required_date']);
+        if ($harvestDate->lt($requiredDate)) {
+            $remainingDays = (int) $harvestDate->diffInDays($requiredDate);
 
             throw ValidationException::withMessages([
                 'harvested_at' => sprintf(

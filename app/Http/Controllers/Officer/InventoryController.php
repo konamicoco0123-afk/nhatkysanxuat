@@ -18,11 +18,7 @@ class InventoryController extends Controller
     public function index(): View
     {
         $lowStockMaterials = Material::query()
-            ->whereRaw(
-                '(SELECT COALESCE(SUM(qty_remaining), 0) FROM material_batches WHERE material_batches.material_id = materials.id) < ?',
-                [10],
-            )
-            ->withSum('batches as qty_remaining_total', 'qty_remaining')
+            ->lowOnUnexpiredStock(10)
             ->orderBy('name')
             ->get();
 
@@ -40,7 +36,7 @@ class InventoryController extends Controller
 
         return view('inventory.index', [
             'materials' => Material::query()
-                ->withSum('batches as qty_remaining_total', 'qty_remaining')
+                ->withUnexpiredStock()
                 ->withCount('batches')
                 ->orderBy('name')
                 ->paginate(10),

@@ -2,8 +2,16 @@
 
 namespace App\Providers;
 
+use App\Models\Crop;
 use App\Models\DiaryEvent;
-use App\Observers\DiaryEventObserver;
+use App\Models\Farm;
+use App\Models\HarvestLot;
+use App\Models\Material;
+use App\Models\MaterialBatch;
+use App\Models\Plot;
+use App\Models\Season;
+use App\Models\StockMovement;
+use App\Observers\AuditLogObserver;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -21,6 +29,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        DiaryEvent::observe(DiaryEventObserver::class);
+        Crop::observe(AuditLogObserver::class);
+        DiaryEvent::observe(AuditLogObserver::class);
+        Farm::observe(AuditLogObserver::class);
+        HarvestLot::observe(AuditLogObserver::class);
+        Material::observe(AuditLogObserver::class);
+        MaterialBatch::observe(AuditLogObserver::class);
+        Plot::observe(AuditLogObserver::class);
+        Season::observe(AuditLogObserver::class);
+        StockMovement::observe(AuditLogObserver::class);
     }
 }

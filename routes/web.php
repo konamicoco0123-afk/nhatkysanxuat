@@ -29,6 +29,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('farmer')->name('farmer.')->middleware('role:farmer')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'farmer'])->name('dashboard');
         Route::resource('seasons', SeasonController::class)->only(['index', 'create', 'store', 'show']);
+        Route::post('/seasons/{season}/close', [SeasonController::class, 'close'])->name('seasons.close');
         Route::get('/seasons/{season}/events/create', [DiaryEventController::class, 'create'])->name('seasons.events.create');
         Route::post('/seasons/{season}/events', [DiaryEventController::class, 'store'])->name('seasons.events.store');
         Route::get('/seasons/{season}/events/{event}/edit', [DiaryEventController::class, 'edit'])->name('seasons.events.edit');
@@ -67,7 +68,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('plots', FarmerPlotController::class)->only(['index', 'create', 'store']);
     });
 
-    Route::middleware('role:farmer,officer')->group(function () {
+    Route::middleware('role:farmer,officer,inspector')->group(function () {
         Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
         Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
         Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');

@@ -18,8 +18,8 @@
 
     @if ($withholdingPeriod)
         <div class="alert alert-warning" role="status">
-            Lần phun thuốc gần nhất: {{ $withholdingPeriod['last_sprayed_at']->format('d/m/Y') }}.
-            Thời gian cách ly tối đa {{ $withholdingPeriod['phi_days'] }} ngày (thuốc {{ $withholdingPeriod['material_name'] }}).
+            Lần phun quyết định thời gian cách ly: {{ $withholdingPeriod['last_sprayed_at']->format('d/m/Y') }}.
+            Thời gian cách ly của thuốc {{ $withholdingPeriod['material_name'] }}: {{ $withholdingPeriod['phi_days'] }} ngày.
             Có thể thu hoạch từ {{ $withholdingPeriod['required_date']->format('d/m/Y') }}.
         </div>
     @else

@@ -76,6 +76,7 @@ class DiaryManagementTest extends TestCase
         $this->delete(route('farmer.seasons.events.destroy', [$ownSeason, $otherEvent]))->assertNotFound();
 
         $this->get(route('farmer.seasons.show', $otherSeason))->assertNotFound();
+        $this->post(route('farmer.seasons.close', $otherSeason))->assertNotFound();
         $this->assertDatabaseCount('seasons', 2);
     }
 
@@ -237,7 +238,10 @@ class DiaryManagementTest extends TestCase
             'qty' => '3.000',
         ]);
 
-        $updatedAudit = AuditLog::query()->where('action', 'updated')->firstOrFail();
+        $updatedAudit = AuditLog::query()
+            ->where('table_name', 'diary_events')
+            ->where('action', 'updated')
+            ->firstOrFail();
         $this->assertSame('fertilizing', $updatedAudit->old_values['type']);
         $this->assertSame($newBatch->id, (int) $updatedAudit->new_values['material_batch_id']);
     }
@@ -277,6 +281,58 @@ class DiaryManagementTest extends TestCase
             ->assertSee('Nhật ký #'.$event->id);
     }
 
+    public function test_diary_event_cannot_be_created_updated_or_deleted_after_harvest(): void
+    {
+        [$farmer, $season] = $this->createFarmerSeason();
+        $event = $season->diaryEvents()->create([
+            'user_id' => $farmer->id,
+            'type' => 'sowing',
+            'event_at' => now()->subHour(),
+            'note' => 'Ghi nhận ban đầu.',
+        ]);
+        $season->harvestLots()->create([
+            'lot_code' => 'LOT-20261220-LOCK',
+            'harvested_at' => now(),
+            'quantity_kg' => '10.000',
+        ]);
+        $errorMessage = 'Không thể thêm, chỉnh sửa hoặc xóa nhật ký vì mùa vụ đã có lô thu hoạch.';
+
+        $this->actingAs($farmer)
+            ->from(route('farmer.seasons.events.create', $season))
+            ->post(route('farmer.seasons.events.store', $season), [
+                'type' => 'sowing',
+                'event_at' => now()->subMinutes(20)->format('Y-m-d H:i:s'),
+                'note' => 'Nhật ký mới không được lưu.',
+            ])
+            ->assertRedirect(route('farmer.seasons.events.create', $season))
+            ->assertSessionHasErrors(['diary_event' => $errorMessage]);
+
+        $this->assertDatabaseCount('diary_events', 1);
+
+        $this->actingAs($farmer)
+            ->from(route('farmer.seasons.events.edit', [$season, $event]))
+            ->put(route('farmer.seasons.events.update', [$season, $event]), [
+                'type' => 'sowing',
+                'event_at' => now()->subMinutes(30)->format('Y-m-d H:i:s'),
+                'note' => 'Nội dung sửa không được lưu.',
+            ])
+            ->assertRedirect(route('farmer.seasons.events.edit', [$season, $event]))
+            ->assertSessionHasErrors(['diary_event' => $errorMessage]);
+
+        $this->assertSame('Ghi nhận ban đầu.', $event->fresh()->note);
+
+        $this->followingRedirects()
+            ->from(route('farmer.seasons.show', $season))
+            ->delete(route('farmer.seasons.events.destroy', [$season, $event]))
+            ->assertOk()
+            ->assertSee($errorMessage);
+
+        $this->assertDatabaseHas('diary_events', [
+            'id' => $event->id,
+            'deleted_at' => null,
+        ]);
+    }
+
     public function test_only_the_owning_farmer_can_access_diary_routes(): void
     {
         $otherFarm = Farm::create(['name' => 'Nông hộ khác']);
@@ -309,6 +365,67 @@ class DiaryManagementTest extends TestCase
     /**
      * @return array{0: User, 1: Season}
      */
+    public function test_farmer_can_close_a_season_and_closed_seasons_reject_writes(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 20)->startOfDay());
+        [$farmer, $season] = $this->createFarmerSeason();
+        $event = $season->diaryEvents()->create([
+            'user_id' => $farmer->id,
+            'type' => 'sowing',
+            'event_at' => now()->subHour(),
+            'note' => 'Nhật ký trước khi đóng mùa vụ.',
+        ]);
+        $errorMessage = 'Mùa vụ đã đóng; không thể thêm, chỉnh sửa hoặc xóa nhật ký.';
+
+        $this->actingAs($farmer)
+            ->post(route('farmer.seasons.close', $season))
+            ->assertRedirect(route('farmer.seasons.show', $season))
+            ->assertSessionHas('success', 'Đã đóng mùa vụ. Các thao tác ghi nhật ký mới đã bị khóa.');
+
+        $this->assertSame('closed', $season->fresh()->status);
+        $this->assertSame('2026-12-20', $season->fresh()->ended_at->toDateString());
+        $this->assertDatabaseHas('audit_logs', [
+            'table_name' => 'seasons',
+            'record_id' => $season->id,
+            'action' => 'updated',
+        ]);
+
+        $this->from(route('farmer.seasons.events.create', $season))
+            ->post(route('farmer.seasons.events.store', $season), [
+                'type' => 'sowing',
+                'event_at' => now()->format('Y-m-d H:i:s'),
+                'note' => 'Không được thêm sau khi đóng.',
+            ])
+            ->assertRedirect(route('farmer.seasons.events.create', $season))
+            ->assertSessionHasErrors(['diary_event' => $errorMessage]);
+
+        $this->from(route('farmer.seasons.events.edit', [$season, $event]))
+            ->put(route('farmer.seasons.events.update', [$season, $event]), [
+                'type' => 'sowing',
+                'event_at' => now()->format('Y-m-d H:i:s'),
+                'note' => 'Không được sửa sau khi đóng.',
+            ])
+            ->assertRedirect(route('farmer.seasons.events.edit', [$season, $event]))
+            ->assertSessionHasErrors(['diary_event' => $errorMessage]);
+
+        $this->from(route('farmer.seasons.show', $season))
+            ->delete(route('farmer.seasons.events.destroy', [$season, $event]))
+            ->assertRedirect(route('farmer.seasons.show', $season))
+            ->assertSessionHasErrors(['diary_event' => $errorMessage]);
+
+        $this->from(route('farmer.seasons.harvest-lots.create', $season))
+            ->post(route('farmer.seasons.harvest-lots.store', $season), [
+                'harvested_at' => now()->format('Y-m-d H:i:s'),
+                'quantity_kg' => '5.000',
+            ])
+            ->assertRedirect(route('farmer.seasons.harvest-lots.create', $season))
+            ->assertSessionHasErrors(['harvested_at' => 'Mùa vụ đã đóng; không thể tạo lô thu hoạch.']);
+
+        $this->assertDatabaseCount('diary_events', 1);
+        $this->assertDatabaseCount('harvest_lots', 0);
+        $this->assertSame('Nhật ký trước khi đóng mùa vụ.', $event->fresh()->note);
+    }
+
     private function createFarmerSeason(): array
     {
         $farm = Farm::create(['name' => 'Nông hộ thử nghiệm']);

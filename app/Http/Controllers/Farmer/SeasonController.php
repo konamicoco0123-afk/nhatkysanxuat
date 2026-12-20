@@ -8,6 +8,8 @@ use App\Models\Crop;
 use App\Models\Season;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class SeasonController extends Controller
@@ -53,6 +55,34 @@ class SeasonController extends Controller
         return redirect()
             ->route('farmer.seasons.show', $season)
             ->with('success', 'Đã tạo mùa vụ.');
+    }
+
+    public function close(Request $request, Season $season): RedirectResponse
+    {
+        $closedSeason = DB::transaction(function () use ($request, $season): Season {
+            $season = Season::query()
+                ->visibleTo($request->user())
+                ->whereKey($season->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($season->status !== 'active') {
+                throw ValidationException::withMessages([
+                    'season' => 'Mùa vụ này đã được đóng.',
+                ]);
+            }
+
+            $season->update([
+                'status' => 'closed',
+                'ended_at' => today()->toDateString(),
+            ]);
+
+            return $season;
+        });
+
+        return redirect()
+            ->route('farmer.seasons.show', $closedSeason)
+            ->with('success', 'Đã đóng mùa vụ. Các thao tác ghi nhật ký mới đã bị khóa.');
     }
 
     public function show(Request $request, Season $season): View

@@ -4,17 +4,45 @@
             <div>
                 <a class="small text-success text-decoration-none" href="{{ route('farmer.seasons.index') }}">← Mùa vụ</a>
                 <h1 class="h2 mb-1">{{ $season->crop->name }} · {{ $season->plot->name }}</h1>
-                <p class="text-secondary mb-0">Bắt đầu {{ $season->started_at->format('d/m/Y') }}</p>
+                <p class="text-secondary mb-2">
+                    Bắt đầu {{ $season->started_at->format('d/m/Y') }}
+                    @if ($season->ended_at)
+                        · Kết thúc {{ $season->ended_at->format('d/m/Y') }}
+                    @endif
+                </p>
+                @if ($season->status === 'active')
+                    <span class="badge text-bg-success">Đang sản xuất</span>
+                @else
+                    <span class="badge text-bg-secondary">Đã kết thúc</span>
+                @endif
             </div>
             <div class="d-flex flex-wrap gap-2">
-                <a class="btn btn-outline-success" href="{{ route('farmer.seasons.harvest-lots.create', $season) }}">Tạo lô thu hoạch</a>
-                <a class="btn btn-success" href="{{ route('farmer.seasons.events.create', $season) }}">Thêm hoạt động</a>
+                @if ($season->status === 'active')
+                    <a class="btn btn-outline-success" href="{{ route('farmer.seasons.harvest-lots.create', $season) }}">Tạo lô thu hoạch</a>
+                    @if ($season->harvestLots->isEmpty())
+                        <a class="btn btn-success" href="{{ route('farmer.seasons.events.create', $season) }}">Thêm hoạt động</a>
+                    @endif
+                    <form method="POST" action="{{ route('farmer.seasons.close', $season) }}" onsubmit="return confirm('Bạn có chắc chắn muốn đóng mùa vụ này?');">
+                        @csrf
+                        <button class="btn btn-outline-danger" type="submit">Đóng mùa vụ</button>
+                    </form>
+                @endif
             </div>
         </div>
     </x-slot>
 
     @if (session('success'))
         <div class="alert alert-success" role="status">{{ session('success') }}</div>
+    @endif
+
+    @if ($errors->any())
+        <div class="alert alert-danger" role="alert">
+            <ul class="mb-0">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
     @endif
 
     <section aria-labelledby="timeline-heading">
@@ -49,14 +77,16 @@
                                 <p class="text-secondary mb-0">{{ $event->note }}</p>
                             @endif
                         </div>
-                        <div class="d-flex align-items-start gap-2">
-                            <a class="btn btn-sm btn-outline-secondary" href="{{ route('farmer.seasons.events.edit', [$season, $event]) }}">Sửa</a>
-                            <form method="POST" action="{{ route('farmer.seasons.events.destroy', [$season, $event]) }}">
-                                @csrf
-                                @method('DELETE')
-                                <button class="btn btn-sm btn-outline-danger" type="submit">Xóa</button>
-                            </form>
-                        </div>
+                        @if ($season->status === 'active' && $season->harvestLots->isEmpty())
+                            <div class="d-flex align-items-start gap-2">
+                                <a class="btn btn-sm btn-outline-secondary" href="{{ route('farmer.seasons.events.edit', [$season, $event]) }}">Sửa</a>
+                                <form method="POST" action="{{ route('farmer.seasons.events.destroy', [$season, $event]) }}">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">Xóa</button>
+                                </form>
+                            </div>
+                        @endif
                     </div>
                 </div>
             </article>

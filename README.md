@@ -4,10 +4,13 @@
 
 ## Chức năng
 
+- Tự đăng ký nông dân kèm tạo và gán nông hộ để tài khoản có thể sử dụng ngay.
 - Quản lý nông hộ, thửa đất, cây trồng và vật tư.
 - Theo dõi nhập kho, tồn kho, hạn sử dụng và lịch sử nhập/xuất.
 - Ghi nhật ký xuống giống, bón phân, phun thuốc; trừ vật tư khỏi kho.
+- Giữ nhật ký sản xuất khi xóa tài khoản và gỡ liên kết người ghi.
 - Tạo lô thu hoạch, áp dụng thời gian cách ly và in nhãn QR.
+- Đóng mùa vụ để khóa các thao tác ghi tiếp theo; lưu lịch sử thay đổi cho chín bảng nghiệp vụ.
 - Tra cứu công khai thông tin sản xuất từ mã QR tại `/truy-xuat/{lotCode}`.
 - Trang chỉ đọc cho cán bộ HTX/kiểm định viên: tra cứu mùa vụ, cảnh báo tuân thủ và lịch sử thay đổi.
 
@@ -56,6 +59,8 @@
    npm install
    npm run build
    ```
+
+   Bootstrap được đóng gói cục bộ qua Vite; sau khi build, CSS/JS giao diện không cần tải từ CDN.
 
 6. Khởi động ứng dụng:
 

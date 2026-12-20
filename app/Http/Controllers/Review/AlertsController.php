@@ -25,11 +25,7 @@ class AlertsController extends Controller
             ->withQueryString();
 
         $lowStockMaterials = Material::query()
-            ->whereRaw(
-                '(SELECT COALESCE(SUM(qty_remaining), 0) FROM material_batches WHERE material_batches.material_id = materials.id) < ?',
-                [self::LOW_STOCK_THRESHOLD],
-            )
-            ->withSum('batches as qty_remaining_total', 'qty_remaining')
+            ->lowOnUnexpiredStock(self::LOW_STOCK_THRESHOLD)
             ->orderBy('name')
             ->paginate(15, ['*'], 'low_stock_page')
             ->withQueryString();

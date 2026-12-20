@@ -59,6 +59,7 @@ return [
         'event_at' => 'thời điểm hoạt động',
         'expiry_date' => 'hạn sử dụng',
         'farm_id' => 'nông hộ',
+        'farm_name' => 'tên nông hộ',
         'harvested_at' => 'thời điểm thu hoạch',
         'is_allowed' => 'trạng thái cho phép',
         'location' => 'vị trí',

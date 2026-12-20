@@ -10,6 +10,7 @@ use App\Models\Material;
 use App\Models\MaterialBatch;
 use App\Models\Season;
 use App\Models\User;
+use App\Services\HarvestService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -18,27 +19,49 @@ class HarvestTraceabilityTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_harvest_is_blocked_until_latest_spray_date_plus_maximum_phi_days(): void
+    public function test_harvest_uses_the_latest_per_spray_withholding_end_date(): void
     {
         $this->travelTo(now()->setDate(2027, 1, 5)->setTime(12, 0));
         [$farmer, $season] = $this->createFarmerSeason();
-        $sevenDayBatch = $this->createBatch('pesticide', 'Thuốc PHI 7 ngày', 7);
         $fourteenDayBatch = $this->createBatch('pesticide', 'Thuốc PHI 14 ngày', 14);
+        $threeDayBatch = $this->createBatch('pesticide', 'Thuốc PHI 3 ngày', 3);
         $this->createSprayingEvent($season, $farmer, $fourteenDayBatch, '2026-12-01 09:00:00');
-        $this->createSprayingEvent($season, $farmer, $sevenDayBatch, '2026-12-17 09:00:00');
+        $this->createSprayingEvent($season, $farmer, $threeDayBatch, '2026-12-20 09:00:00');
+
+        $period = app(HarvestService::class)->withholdingPeriod($season);
+        $this->assertSame('2026-12-20', $period['last_sprayed_at']->toDateString());
+        $this->assertSame('2026-12-23', $period['required_date']->toDateString());
+        $this->assertSame(3, $period['phi_days']);
+        $this->assertSame('Thuốc PHI 3 ngày', $period['material_name']);
 
         $this->actingAs($farmer)
             ->from(route('farmer.seasons.harvest-lots.create', $season))
             ->post(route('farmer.seasons.harvest-lots.store', $season), [
-                'harvested_at' => '2026-12-24 10:00:00',
+                'harvested_at' => '2026-12-22 10:00:00',
                 'quantity_kg' => '25.500',
             ])
             ->assertRedirect(route('farmer.seasons.harvest-lots.create', $season))
             ->assertSessionHasErrors([
-                'harvested_at' => 'Còn 7 ngày mới hết thời gian cách ly của thuốc Thuốc PHI 14 ngày.',
+                'harvested_at' => 'Còn 1 ngày mới hết thời gian cách ly của thuốc Thuốc PHI 3 ngày.',
             ]);
 
         $this->assertDatabaseCount('harvest_lots', 0);
+
+        $this->post(route('farmer.seasons.harvest-lots.store', $season), [
+            'harvested_at' => '2026-12-23 10:00:00',
+            'quantity_kg' => '25.500',
+        ])
+            ->assertRedirect(route('farmer.seasons.harvest-lots.show', [
+                $season,
+                HarvestLot::query()->where('season_id', $season->id)->firstOrFail(),
+            ]))
+            ->assertSessionHas('success', 'Đã tạo lô thu hoạch và mã truy xuất.');
+
+        $this->assertDatabaseHas('harvest_lots', [
+            'season_id' => $season->id,
+            'harvested_at' => '2026-12-23 10:00:00',
+            'quantity_kg' => '25.500',
+        ]);
     }
 
     public function test_farmer_can_create_harvest_lot_with_unique_code_and_qr_label(): void
@@ -57,7 +80,7 @@ class HarvestTraceabilityTest extends TestCase
             $this->actingAs($farmer)
                 ->get(route('farmer.seasons.harvest-lots.create', $season))
                 ->assertOk()
-                ->assertSee('Thời gian cách ly tối đa 7 ngày');
+                ->assertSee('Thời gian cách ly của thuốc Thuốc PHI 7 ngày: 7 ngày.');
 
             $lotCodeSuffixes = ['AAAA', 'AB12'];
             Str::createRandomStringsUsing(function (int $length) use (&$lotCodeSuffixes): string {
