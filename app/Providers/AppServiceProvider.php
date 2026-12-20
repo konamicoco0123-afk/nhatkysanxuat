@@ -12,6 +12,7 @@ use App\Models\Plot;
 use App\Models\Season;
 use App\Models\StockMovement;
 use App\Observers\AuditLogObserver;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -29,6 +30,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if (app()->environment('production')) {
+            URL::forceScheme('https');
+        }
+
         Crop::observe(AuditLogObserver::class);
         DiaryEvent::observe(AuditLogObserver::class);
         Farm::observe(AuditLogObserver::class);

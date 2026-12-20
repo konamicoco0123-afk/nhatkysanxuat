@@ -3,8 +3,10 @@
 *.blade.php diff=html
 *.css diff=css
 *.html diff=html
+*.sh text eol=lf
 *.md diff=markdown
 *.php diff=php
+Dockerfile text eol=lf
 
 /.github export-ignore
 CHANGELOG.md export-ignore
