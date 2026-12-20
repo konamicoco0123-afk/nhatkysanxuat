@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -22,6 +23,19 @@ class Season extends Model
             'started_at' => 'date',
             'ended_at' => 'date',
         ];
+    }
+
+    public function scopeVisibleTo(Builder $query, User $user): void
+    {
+        if ($user->hasRole('farmer')) {
+            $query->whereHas('plot', fn (Builder $plotQuery) => $plotQuery->where('farm_id', $user->farm_id));
+
+            return;
+        }
+
+        if (! $user->hasRole('officer', 'inspector')) {
+            $query->whereKey([]);
+        }
     }
 
     public function plot(): BelongsTo

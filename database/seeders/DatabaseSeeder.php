@@ -80,7 +80,7 @@ class DatabaseSeeder extends Seeder
                 $batchNo = sprintf('DEMO-%02d-%02d', $materialIndex + 1, $batchNumber);
                 $quantity = 100 + ($batchNumber * 50);
 
-                MaterialBatch::updateOrCreate(
+                $batch = MaterialBatch::firstOrCreate(
                     ['material_id' => $material->id, 'batch_no' => $batchNo],
                     [
                         'supplier' => 'Nhà cung cấp mẫu',
@@ -89,7 +89,17 @@ class DatabaseSeeder extends Seeder
                         'qty_remaining' => $quantity,
                     ],
                 );
+
+                if (! $batch->stockMovements()->exists()) {
+                    $batch->stockMovements()->create([
+                        'type' => 'in',
+                        'qty' => $batch->qty_in,
+                        'moved_at' => $batch->created_at,
+                    ]);
+                }
             }
         }
+
+        $this->call(DemoProductionSeeder::class);
     }
 }

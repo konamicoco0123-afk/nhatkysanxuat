@@ -42,4 +42,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(DiaryEvent::class);
     }
+
+    public function hasRole(string ...$roles): bool
+    {
+        return in_array($this->role, $roles, true);
+    }
 }

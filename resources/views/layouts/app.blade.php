@@ -20,11 +20,29 @@
                         <a class="nav-link" href="/">Trang chủ</a>
                         @auth
                             <a class="nav-link" href="{{ route('dashboard') }}">Bảng điều khiển</a>
+                            @if (auth()->user()->hasRole('farmer', 'officer'))
+                                <a class="nav-link" href="{{ route('profile.edit') }}">Tài khoản</a>
+                            @endif
+                            @if (auth()->user()->hasRole('officer'))
+                                <a class="nav-link" href="{{ route('officer.farms.index') }}">Nông hộ</a>
+                                <a class="nav-link" href="{{ route('officer.plots.index') }}">Thửa đất</a>
+                                <a class="nav-link" href="{{ route('officer.crops.index') }}">Cây trồng</a>
+                                <a class="nav-link" href="{{ route('officer.materials.index') }}">Vật tư</a>
+                                <a class="nav-link" href="{{ route('officer.inventory.index') }}">Kho vật tư</a>
+                            @endif
+                            @if (auth()->user()->hasRole('officer', 'inspector'))
+                                <a class="nav-link" href="{{ route('review.seasons.index') }}">Mùa vụ</a>
+                                <a class="nav-link" href="{{ route('review.alerts.index') }}">Cảnh báo</a>
+                                <a class="nav-link" href="{{ route('review.audit-logs.index') }}">Lịch sử thay đổi</a>
+                            @endif
+                            @if (auth()->user()->hasRole('farmer'))
+                                <a class="nav-link" href="{{ route('farmer.plots.index') }}">Thửa đất</a>
+                                <a class="nav-link" href="{{ route('farmer.seasons.index') }}">Mùa vụ & nhật ký</a>
+                            @endif
                         @endauth
                     </div>
                     <div class="navbar-nav align-items-lg-center gap-lg-2">
                         @auth
-                            <a class="nav-link" href="{{ route('profile.edit') }}">Tài khoản</a>
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
                                 <button class="btn btn-outline-light btn-sm" type="submit">Đăng xuất</button>
@@ -48,5 +66,6 @@
         </main>
 
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+        @stack('scripts')
     </body>
 </html>

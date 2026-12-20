@@ -2,9 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class DiaryEvent extends Model
@@ -29,6 +30,19 @@ class DiaryEvent extends Model
         ];
     }
 
+    public function scopeVisibleTo(Builder $query, User $user): void
+    {
+        if ($user->hasRole('farmer')) {
+            $query->whereHas('season.plot', fn (Builder $plotQuery) => $plotQuery->where('farm_id', $user->farm_id));
+
+            return;
+        }
+
+        if (! $user->hasRole('officer', 'inspector')) {
+            $query->whereKey([]);
+        }
+    }
+
     public function season(): BelongsTo
     {
         return $this->belongsTo(Season::class);
@@ -44,8 +58,8 @@ class DiaryEvent extends Model
         return $this->belongsTo(MaterialBatch::class);
     }
 
-    public function stockMovement(): HasOne
+    public function stockMovements(): HasMany
     {
-        return $this->hasOne(StockMovement::class);
+        return $this->hasMany(StockMovement::class);
     }
 }
