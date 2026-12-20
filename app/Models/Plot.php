@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Plot extends Model
+{
+    protected $fillable = [
+        'farm_id',
+        'name',
+        'area_m2',
+        'location',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'area_m2' => 'decimal:2',
+        ];
+    }
+
+    public function farm(): BelongsTo
+    {
+        return $this->belongsTo(Farm::class);
+    }
+
+    public function seasons(): HasMany
+    {
+        return $this->hasMany(Season::class);
+    }
+}
