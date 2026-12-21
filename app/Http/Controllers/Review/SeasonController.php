@@ -56,6 +56,10 @@ class SeasonController extends Controller
             'harvestLots' => fn (HasMany $query): HasMany => $query
                 ->orderByDesc('harvested_at')
                 ->orderByDesc('id'),
+            'inspections' => fn (HasMany $query): HasMany => $query
+                ->with('inspector:id,name')
+                ->orderByDesc('inspected_at')
+                ->orderByDesc('id'),
         ]);
 
         $timeline = $season->diaryEvents

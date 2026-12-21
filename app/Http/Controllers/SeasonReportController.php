@@ -45,6 +45,10 @@ class SeasonReportController extends Controller
             'harvestLots' => fn (HasMany $query): HasMany => $query
                 ->orderBy('harvested_at')
                 ->orderBy('id'),
+            'inspections' => fn (HasMany $query): HasMany => $query
+                ->with('inspector:id,name')
+                ->orderByDesc('inspected_at')
+                ->orderByDesc('id'),
         ]);
 
         return view('reports.season', [

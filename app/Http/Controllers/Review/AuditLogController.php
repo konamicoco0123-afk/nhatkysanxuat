@@ -44,6 +44,7 @@ class AuditLogController extends Controller
             'tableLabels' => [
                 'diary_events' => 'Nhật ký sản xuất',
                 'seasons' => 'Mùa vụ',
+                'season_inspections' => 'Biên bản kiểm định',
                 'farms' => 'Nông hộ',
                 'plots' => 'Thửa đất',
                 'crops' => 'Cây trồng',

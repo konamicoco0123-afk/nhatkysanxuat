@@ -5,6 +5,7 @@ use App\Http\Controllers\Farmer\DiaryEventController;
 use App\Http\Controllers\Farmer\HarvestController;
 use App\Http\Controllers\Farmer\PlotController as FarmerPlotController;
 use App\Http\Controllers\Farmer\SeasonController;
+use App\Http\Controllers\Inspector\SeasonInspectionController;
 use App\Http\Controllers\Officer\CropController;
 use App\Http\Controllers\Officer\FarmController;
 use App\Http\Controllers\Officer\InventoryController;
@@ -59,6 +60,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::prefix('inspector')->name('inspector.')->middleware('role:inspector')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'inspector'])->name('dashboard');
+        Route::post('/seasons/{season}/inspections', [SeasonInspectionController::class, 'store'])->name('seasons.inspections.store');
     });
 
     Route::prefix('review')->name('review.')->middleware('role:officer,inspector')->group(function () {

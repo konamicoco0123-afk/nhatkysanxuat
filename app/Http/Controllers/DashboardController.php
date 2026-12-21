@@ -10,6 +10,7 @@ use App\Models\Material;
 use App\Models\MaterialBatch;
 use App\Models\Plot;
 use App\Models\Season;
+use App\Models\SeasonInspection;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -153,6 +154,7 @@ class DashboardController extends Controller
                 ->whereHas('materialBatch.material', fn ($query) => $query->where('is_allowed', false))
                 ->count(),
             'recentAuditCount' => AuditLog::query()->where('created_at', '>=', now()->subDays(7))->count(),
+            'inspectionCount' => SeasonInspection::query()->count(),
             'recentAuditLogs' => AuditLog::query()
                 ->with('user:id,name')
                 ->orderByDesc('created_at')

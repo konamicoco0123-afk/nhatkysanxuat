@@ -97,6 +97,10 @@ class SeasonController extends Controller
                     ->orderByDesc('event_at')
                     ->orderByDesc('id'),
                 'harvestLots' => fn ($query) => $query->orderByDesc('harvested_at'),
+                'inspections' => fn ($query) => $query
+                    ->with('inspector:id,name')
+                    ->orderByDesc('inspected_at')
+                    ->orderByDesc('id'),
             ])
             ->findOrFail($season->id);
 

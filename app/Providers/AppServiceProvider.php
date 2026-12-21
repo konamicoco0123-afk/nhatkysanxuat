@@ -10,6 +10,7 @@ use App\Models\Material;
 use App\Models\MaterialBatch;
 use App\Models\Plot;
 use App\Models\Season;
+use App\Models\SeasonInspection;
 use App\Models\StockMovement;
 use App\Observers\AuditLogObserver;
 use Illuminate\Support\Facades\URL;
@@ -42,6 +43,7 @@ class AppServiceProvider extends ServiceProvider
         MaterialBatch::observe(AuditLogObserver::class);
         Plot::observe(AuditLogObserver::class);
         Season::observe(AuditLogObserver::class);
+        SeasonInspection::observe(AuditLogObserver::class);
         StockMovement::observe(AuditLogObserver::class);
     }
 }

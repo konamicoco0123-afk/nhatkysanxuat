@@ -114,4 +114,32 @@
             @endforelse
         </div>
     </section>
+
+    <section class="card border-0 shadow-sm mt-4" aria-labelledby="inspections-heading">
+        <div class="card-header bg-white">
+            <h2 id="inspections-heading" class="h5 mb-0">Kết quả kiểm định</h2>
+        </div>
+        <div class="list-group list-group-flush">
+            @forelse ($season->inspections as $inspection)
+                @php
+                    $inspectionStyles = [
+                        'passed' => ['label' => 'Đạt', 'class' => 'success'],
+                        'needs_fix' => ['label' => 'Cần khắc phục', 'class' => 'warning'],
+                        'failed' => ['label' => 'Không đạt', 'class' => 'danger'],
+                    ];
+                    $inspectionStyle = $inspectionStyles[$inspection->result] ?? ['label' => $inspection->result, 'class' => 'secondary'];
+                @endphp
+                <article class="list-group-item">
+                    <span class="badge text-bg-{{ $inspectionStyle['class'] }}">{{ $inspectionStyle['label'] }}</span>
+                    <span class="small text-secondary ms-1">{{ $inspection->inspected_at->format('d/m/Y H:i') }}</span>
+                    <p class="small text-secondary mt-2 mb-1">Kiểm định viên: {{ $inspection->inspector?->name ?? 'Tài khoản đã xóa' }}</p>
+                    @if ($inspection->notes)
+                        <p class="mb-0">{{ $inspection->notes }}</p>
+                    @endif
+                </article>
+            @empty
+                <div class="list-group-item text-secondary">Chưa có kết quả kiểm định cho mùa vụ này.</div>
+            @endforelse
+        </div>
+    </section>
 </x-app-layout>

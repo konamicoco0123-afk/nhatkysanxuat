@@ -43,6 +43,12 @@
                     <p class="h3 mb-0">{{ number_format($recentAuditCount, 0, ',', '.') }}</p>
                 </div></article>
             </div>
+            <div class="col-6 col-lg-3">
+                <article class="card h-100 border-0 shadow-sm"><div class="card-body">
+                    <p class="small text-secondary mb-1">Biên bản kiểm định đã lập</p>
+                    <p class="h3 mb-0">{{ number_format($inspectionCount, 0, ',', '.') }}</p>
+                </div></article>
+            </div>
         </div>
     </section>
 
@@ -68,6 +74,7 @@
                                 'seasons' => 'Mùa vụ',
                                 'diary_events' => 'Nhật ký sản xuất',
                                 'harvest_lots' => 'Lô thu hoạch',
+                                'season_inspections' => 'Biên bản kiểm định',
                                 'materials' => 'Vật tư',
                                 'material_batches' => 'Lô vật tư',
                                 'stock_movements' => 'Lịch sử kho',

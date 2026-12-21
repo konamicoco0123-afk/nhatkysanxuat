@@ -115,6 +115,38 @@
                 </div>
             </section>
 
+            <section class="mb-4" aria-labelledby="inspections-heading">
+                <h2 id="inspections-heading" class="h5 border-bottom pb-2">Tóm tắt biên bản kiểm định</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle report-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th scope="col">Ngày kiểm định</th>
+                                <th scope="col">Kết quả</th>
+                                <th scope="col">Kiểm định viên</th>
+                                <th scope="col">Ghi chú</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($season->inspections as $inspection)
+                                <tr>
+                                    <td class="text-nowrap">{{ $inspection->inspected_at->format('d/m/Y H:i') }}</td>
+                                    <td>{{ [
+                                        'passed' => 'Đạt',
+                                        'needs_fix' => 'Cần khắc phục',
+                                        'failed' => 'Không đạt',
+                                    ][$inspection->result] ?? $inspection->result }}</td>
+                                    <td>{{ $inspection->inspector?->name ?? 'Tài khoản đã xóa' }}</td>
+                                    <td>{{ $inspection->notes ?: '—' }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="4" class="text-center text-secondary">Chưa có biên bản kiểm định.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
             <section class="report-signatures mt-5" aria-label="Ký xác nhận">
                 <div class="row g-3 text-center">
                     <div class="col-4">

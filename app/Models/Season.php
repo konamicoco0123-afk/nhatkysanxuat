@@ -57,4 +57,9 @@ class Season extends Model
     {
         return $this->hasMany(HarvestLot::class);
     }
+
+    public function inspections(): HasMany
+    {
+        return $this->hasMany(SeasonInspection::class);
+    }
 }
