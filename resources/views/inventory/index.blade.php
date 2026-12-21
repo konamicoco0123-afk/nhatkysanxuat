@@ -6,6 +6,7 @@
                 <p class="text-secondary mb-0">Theo dõi số lượng tồn và hạn sử dụng theo từng vật tư.</p>
             </div>
             <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-outline-primary" href="{{ route('officer.inventory.export-stock') }}">Tải CSV tồn kho</a>
                 <a class="btn btn-outline-success" href="{{ route('officer.inventory.movements') }}">Lịch sử nhập/xuất</a>
                 <a class="btn btn-success" href="{{ route('officer.inventory.receive') }}">Nhập kho</a>
             </div>

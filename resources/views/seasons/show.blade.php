@@ -17,6 +17,7 @@
                 @endif
             </div>
             <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-outline-success" href="{{ route('farmer.seasons.report', $season) }}">Xuất sổ nhật ký (PDF)</a>
                 @if ($season->status === 'active')
                     <a class="btn btn-outline-success" href="{{ route('farmer.seasons.harvest-lots.create', $season) }}">Tạo lô thu hoạch</a>
                     @if ($season->harvestLots->isEmpty())

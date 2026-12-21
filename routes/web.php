@@ -14,6 +14,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Review\AlertsController;
 use App\Http\Controllers\Review\AuditLogController;
 use App\Http\Controllers\Review\SeasonController as ReviewSeasonController;
+use App\Http\Controllers\SeasonReportController;
 use App\Http\Controllers\TraceController;
 use Illuminate\Support\Facades\Route;
 
@@ -29,6 +30,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('farmer')->name('farmer.')->middleware('role:farmer')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'farmer'])->name('dashboard');
         Route::resource('seasons', SeasonController::class)->only(['index', 'create', 'store', 'show']);
+        Route::get('/seasons/{season}/report', [SeasonReportController::class, 'farmer'])->name('seasons.report');
         Route::post('/seasons/{season}/close', [SeasonController::class, 'close'])->name('seasons.close');
         Route::get('/seasons/{season}/events/create', [DiaryEventController::class, 'create'])->name('seasons.events.create');
         Route::post('/seasons/{season}/events', [DiaryEventController::class, 'store'])->name('seasons.events.store');
@@ -47,6 +49,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('crops', CropController::class)->except('show');
         Route::resource('materials', MaterialController::class)->except('show');
         Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
+        Route::get('/inventory/export-stock', [InventoryController::class, 'exportStock'])->name('inventory.export-stock');
+        Route::get('/inventory/export-movements', [InventoryController::class, 'exportMovements'])->name('inventory.export-movements');
         Route::get('/inventory/receive', [InventoryController::class, 'receive'])->name('inventory.receive');
         Route::post('/inventory/receive', [InventoryController::class, 'store'])->name('inventory.store');
         Route::get('/inventory/movements', [InventoryController::class, 'movements'])->name('inventory.movements');
@@ -60,6 +64,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('review')->name('review.')->middleware('role:officer,inspector')->group(function () {
         Route::get('/seasons', [ReviewSeasonController::class, 'index'])->name('seasons.index');
         Route::get('/seasons/{season}', [ReviewSeasonController::class, 'show'])->name('seasons.show');
+        Route::get('/seasons/{season}/report', [SeasonReportController::class, 'review'])->name('seasons.report');
         Route::get('/alerts', [AlertsController::class, 'index'])->name('alerts.index');
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
     });

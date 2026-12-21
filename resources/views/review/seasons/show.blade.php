@@ -6,7 +6,10 @@
                 <h1 class="h2 mb-1">{{ $season->crop->name }} · {{ $season->plot->name }}</h1>
                 <p class="text-secondary mb-0">{{ $season->plot->farm->name }} · Bắt đầu {{ $season->started_at->format('d/m/Y') }}</p>
             </div>
-            <span class="badge text-bg-info align-self-start align-self-sm-center">Chế độ chỉ xem</span>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <a class="btn btn-outline-success" href="{{ route('review.seasons.report', $season) }}">Xuất sổ nhật ký (PDF)</a>
+                <span class="badge text-bg-info align-self-start align-self-sm-center">Chế độ chỉ xem</span>
+            </div>
         </div>
     </x-slot>
 

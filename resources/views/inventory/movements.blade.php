@@ -5,7 +5,10 @@
                 <a class="small text-success text-decoration-none" href="{{ route('officer.inventory.index') }}">← Tồn kho</a>
                 <h1 class="h2 mb-0">Lịch sử nhập/xuất kho</h1>
             </div>
-            <a class="btn btn-success" href="{{ route('officer.inventory.receive') }}">Nhập kho</a>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-outline-primary" href="{{ route('officer.inventory.export-movements') }}">Tải CSV lịch sử nhập/xuất</a>
+                <a class="btn btn-success" href="{{ route('officer.inventory.receive') }}">Nhập kho</a>
+            </div>
         </div>
     </x-slot>
 

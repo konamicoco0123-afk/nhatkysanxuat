@@ -197,6 +197,8 @@ class DashboardControllerTest extends TestCase
             'material_batch_id' => $disallowedBatch->id,
             'note' => 'Sự kiện vật tư không được phép',
         ]);
+
+        $this->travelTo('2026-12-21 12:00:00');
         $recentAuditCountBeforeSamples = AuditLog::query()
             ->where('created_at', '>=', now()->subDays(7))
             ->count();
@@ -205,16 +207,15 @@ class DashboardControllerTest extends TestCase
             'record_id' => $closedSeason->id,
             'action' => 'updated',
             'new_values' => ['status' => 'closed'],
-            'created_at' => '2026-12-21 10:00:00',
+            'created_at' => now()->subHour(),
         ]);
         AuditLog::create([
             'table_name' => 'seasons',
             'record_id' => $closedSeason->id,
             'action' => 'created',
             'new_values' => ['status' => 'active'],
-            'created_at' => '2026-12-13 10:00:00',
+            'created_at' => now()->subDays(8),
         ]);
-        $this->travelTo('2026-12-21 12:00:00');
 
         $response = $this->actingAs(User::factory()->create(['role' => 'inspector']))
             ->get(route('inspector.dashboard'));
