@@ -163,6 +163,7 @@ class ReportExportTest extends TestCase
         $this->assertSame("\xEF\xBB\xBF", substr($stockCsv, 0, 3));
         $stockRows = $this->parseCsv($stockCsv);
         $this->assertSame('Tên vật tư', $stockRows[0][0]);
+        $this->assertSame('Tổng tồn vật tư (mọi lô)', $stockRows[0][8]);
         $this->assertSame("'=1+1", $stockRows[1][0]);
         $this->assertSame("'+SUM(1,1)", $stockRows[1][2]);
         $this->assertSame('0.000', $stockRows[1][7]);

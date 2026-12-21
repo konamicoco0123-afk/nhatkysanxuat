@@ -177,7 +177,7 @@ class InspectorReadOnlyPagesTest extends TestCase
             ->get(route('review.alerts.index'))
             ->assertOk()
             ->assertSee('EXP-001')
-            ->assertDontSee('TODAY-001')
+            ->assertSee('TODAY-001')
             ->assertSee('Phân tồn thấp')
             ->assertSee('9,000')
             ->assertSee('0,000 kg')

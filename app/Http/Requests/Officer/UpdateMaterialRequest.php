@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Officer;
 
+use App\Models\Material;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -16,7 +17,17 @@ class UpdateMaterialRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'type' => ['required', Rule::in(['fertilizer', 'pesticide'])],
+            'type' => [
+                'required',
+                Rule::in(['fertilizer', 'pesticide']),
+                Rule::prohibitedIf(function (): bool {
+                    $material = $this->route('material');
+
+                    return $material instanceof Material
+                        && $this->input('type') !== $material->type
+                        && $material->batches()->exists();
+                }),
+            ],
             'active_ingredient' => ['nullable', 'string', 'max:255'],
             'unit' => ['required', 'string', 'max:30'],
             'phi_days' => [
@@ -35,6 +46,7 @@ class UpdateMaterialRequest extends FormRequest
         return [
             'phi_days.required' => 'Vui lòng nhập thời gian cách ly cho thuốc bảo vệ thực vật.',
             'phi_days.prohibited' => 'Phân bón không áp dụng thời gian cách ly.',
+            'type.prohibited' => 'Không thể thay đổi loại vật tư khi đã có lô trong kho.',
         ];
     }
 }

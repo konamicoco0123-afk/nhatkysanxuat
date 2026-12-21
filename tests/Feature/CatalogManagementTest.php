@@ -162,6 +162,72 @@ class CatalogManagementTest extends TestCase
         $this->assertDatabaseMissing('materials', ['id' => $pesticide->id]);
     }
 
+    public function test_officer_cannot_reassign_a_plot_with_seasons_to_another_farm(): void
+    {
+        $officer = User::factory()->create(['role' => 'officer']);
+        $farm = Farm::create(['name' => 'Nông hộ cũ']);
+        $otherFarm = Farm::create(['name' => 'Nông hộ mới']);
+        $plot = $farm->plots()->create(['name' => 'Thửa có mùa vụ', 'area_m2' => 1000]);
+        $crop = Crop::create(['name' => 'Cà chua']);
+        $plot->seasons()->create([
+            'crop_id' => $crop->id,
+            'started_at' => today()->toDateString(),
+        ]);
+
+        $this->actingAs($officer)
+            ->from(route('officer.plots.edit', $plot))
+            ->put(route('officer.plots.update', $plot), [
+                'farm_id' => $otherFarm->id,
+                'name' => 'Tên không được đổi',
+                'area_m2' => 1000,
+                'location' => '',
+            ])
+            ->assertRedirect(route('officer.plots.edit', $plot))
+            ->assertSessionHasErrors([
+                'farm_id' => 'Không thể chuyển thửa đất sang nông hộ khác khi đã có mùa vụ.',
+            ]);
+
+        $this->assertSame($farm->id, $plot->fresh()->farm_id);
+        $this->assertSame('Thửa có mùa vụ', $plot->fresh()->name);
+    }
+
+    public function test_officer_cannot_change_material_type_after_batches_exist(): void
+    {
+        $officer = User::factory()->create(['role' => 'officer']);
+        $material = Material::create([
+            'name' => 'Thuốc đang có lô',
+            'type' => 'pesticide',
+            'unit' => 'lít',
+            'phi_days' => 7,
+            'is_allowed' => true,
+        ]);
+        $material->batches()->create([
+            'supplier' => 'Nhà cung cấp',
+            'batch_no' => 'THUOC-DA-CO-LO',
+            'expiry_date' => today()->addYear()->toDateString(),
+            'qty_in' => 10,
+            'qty_remaining' => 10,
+        ]);
+
+        $this->actingAs($officer)
+            ->from(route('officer.materials.edit', $material))
+            ->put(route('officer.materials.update', $material), [
+                'name' => 'Tên không được đổi',
+                'type' => 'fertilizer',
+                'active_ingredient' => '',
+                'unit' => 'kg',
+                'phi_days' => '',
+                'is_allowed' => '1',
+            ])
+            ->assertRedirect(route('officer.materials.edit', $material))
+            ->assertSessionHasErrors([
+                'type' => 'Không thể thay đổi loại vật tư khi đã có lô trong kho.',
+            ]);
+
+        $this->assertSame('pesticide', $material->fresh()->type);
+        $this->assertSame('Thuốc đang có lô', $material->fresh()->name);
+    }
+
     public function test_farmer_only_sees_and_creates_plots_for_their_own_farm(): void
     {
         $ownFarm = Farm::create(['name' => 'Nông hộ của tôi']);

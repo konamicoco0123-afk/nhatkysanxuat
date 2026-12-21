@@ -139,9 +139,9 @@
             <h2 id="crop-harvests-heading" class="h5 mb-0">Sản lượng thu hoạch theo cây trồng</h2>
         </div>
         <div class="card-body">
-            @php($maxCropHarvest = max((float) $cropHarvests->max('quantity_kg'), 1))
+            @php($maxCropHarvest = (float) $cropHarvests->max('quantity_kg'))
             @forelse ($cropHarvests as $cropHarvest)
-                @php($percentage = min(100, (float) $cropHarvest->quantity_kg / $maxCropHarvest * 100))
+                @php($percentage = $maxCropHarvest > 0 ? min(100, (float) $cropHarvest->quantity_kg / $maxCropHarvest * 100) : 0)
                 <div class="mb-3">
                     <div class="d-flex justify-content-between gap-2 mb-1">
                         <span>{{ $cropHarvest->name }}</span>

@@ -94,4 +94,58 @@ class AuditLoggingTest extends TestCase
             'action' => 'deleted',
         ]);
     }
+
+    public function test_audit_log_comparison_renders_null_values_and_escapes_user_content(): void
+    {
+        $officer = User::factory()->create(['role' => 'officer']);
+        AuditLog::create([
+            'user_id' => $officer->id,
+            'table_name' => 'materials',
+            'record_id' => 1,
+            'action' => 'updated',
+            'old_values' => null,
+            'new_values' => ['name' => '<script>alert(1)</script>'],
+            'created_at' => now()->subMinutes(2),
+        ]);
+        AuditLog::create([
+            'user_id' => $officer->id,
+            'table_name' => 'materials',
+            'record_id' => 2,
+            'action' => 'updated',
+            'old_values' => ['name' => 'Tên cũ', 'updated_at' => '2026-12-20 10:00:00'],
+            'new_values' => ['name' => 'Tên mới', 'updated_at' => '2026-12-20 10:05:00'],
+            'created_at' => now()->subMinute(),
+        ]);
+        AuditLog::create([
+            'user_id' => $officer->id,
+            'table_name' => 'materials',
+            'record_id' => 3,
+            'action' => 'updated',
+            'old_values' => ['updated_at' => '2026-12-20 10:00:00'],
+            'new_values' => ['updated_at' => '2026-12-20 10:05:00'],
+            'created_at' => now(),
+        ]);
+        AuditLog::create([
+            'user_id' => $officer->id,
+            'table_name' => 'materials',
+            'record_id' => 4,
+            'action' => 'updated',
+            'old_values' => ['name' => 'Tên cũ'],
+            'new_values' => null,
+            'created_at' => now()->subSeconds(30),
+        ]);
+
+        $response = $this->actingAs($officer)->get(route('review.audit-logs.index'));
+
+        $response->assertOk()
+            ->assertSee('Trường')
+            ->assertSee('Trước')
+            ->assertSee('Sau')
+            ->assertSee('Tên cũ')
+            ->assertSee('Tên mới')
+            ->assertSee('Chỉ thay đổi thời gian cập nhật.')
+            ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false)
+            ->assertDontSee('<script>alert(1)</script>', false)
+            ->assertDontSee('updated_at');
+    }
 }

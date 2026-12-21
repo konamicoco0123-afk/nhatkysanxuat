@@ -24,6 +24,16 @@ class AlertsController extends Controller
             ->paginate(15, ['*'], 'expired_page')
             ->withQueryString();
 
+        $expiringBatches = MaterialBatch::query()
+            ->with('material:id,name,unit')
+            ->where('qty_remaining', '>', 0)
+            ->whereDate('expiry_date', '>=', today()->toDateString())
+            ->whereDate('expiry_date', '<=', today()->addDays(30)->toDateString())
+            ->orderBy('expiry_date')
+            ->orderBy('id')
+            ->paginate(15, ['*'], 'expiring_page')
+            ->withQueryString();
+
         $lowStockMaterials = Material::query()
             ->lowOnUnexpiredStock(self::LOW_STOCK_THRESHOLD)
             ->orderBy('name')
@@ -45,6 +55,7 @@ class AlertsController extends Controller
 
         return view('review.alerts.index', [
             'expiredBatches' => $expiredBatches,
+            'expiringBatches' => $expiringBatches,
             'lowStockMaterials' => $lowStockMaterials,
             'disallowedEvents' => $disallowedEvents,
             'lowStockThreshold' => self::LOW_STOCK_THRESHOLD,

@@ -114,6 +114,26 @@ class DiaryManagementTest extends TestCase
             ->assertSee('Lô vật tư');
     }
 
+    public function test_farmer_cannot_record_a_diary_event_before_the_season_start_date(): void
+    {
+        $this->travelTo('2026-12-20 12:00:00');
+        [$farmer, $season] = $this->createFarmerSeason();
+
+        $this->actingAs($farmer)
+            ->from(route('farmer.seasons.events.create', $season))
+            ->post(route('farmer.seasons.events.store', $season), [
+                'type' => 'sowing',
+                'event_at' => '2026-12-19 23:59:00',
+                'note' => 'Không được ghi trước ngày bắt đầu.',
+            ])
+            ->assertRedirect(route('farmer.seasons.events.create', $season))
+            ->assertSessionHasErrors([
+                'event_at' => 'Thời điểm nhật ký không được trước ngày bắt đầu mùa vụ.',
+            ]);
+
+        $this->assertDatabaseCount('diary_events', 0);
+    }
+
     public function test_fertilizing_event_deducts_stock_and_records_outgoing_movement(): void
     {
         [$farmer, $season] = $this->createFarmerSeason();
@@ -177,10 +197,12 @@ class DiaryManagementTest extends TestCase
         $this->travelTo(now()->setDate(2026, 12, 20)->startOfDay());
         [$farmer, $season] = $this->createFarmerSeason();
         $batch = $this->createBatch('fertilizer', 'Phân hết hạn', true, 'PHAN-HET-HAN', 10, '2026-12-19');
+        $payload = $this->eventPayload('fertilizing', $batch, '1');
+        $payload['event_at'] = now()->format('Y-m-d H:i:s');
 
         $this->actingAs($farmer)
             ->from(route('farmer.seasons.events.create', $season))
-            ->post(route('farmer.seasons.events.store', $season), $this->eventPayload('fertilizing', $batch, '1'))
+            ->post(route('farmer.seasons.events.store', $season), $payload)
             ->assertRedirect(route('farmer.seasons.events.create', $season))
             ->assertSessionHasErrors([
                 'material_batch_id' => 'Lô vật tư đã hết hạn sử dụng.',
@@ -429,6 +451,7 @@ class DiaryManagementTest extends TestCase
     public function test_closed_or_harvested_seasons_do_not_open_diary_forms(): void
     {
         [$closedFarmer, $closedSeason] = $this->createFarmerSeason();
+        $closedSeason->update(['started_at' => today()->subDays(2)->toDateString()]);
         $closedEvent = $closedSeason->diaryEvents()->create([
             'user_id' => $closedFarmer->id,
             'type' => 'sowing',
@@ -443,7 +466,7 @@ class DiaryManagementTest extends TestCase
         $harvestedFarmer = $closedFarmer;
         $harvestedSeason = $closedSeason->plot->seasons()->create([
             'crop_id' => $closedSeason->crop_id,
-            'started_at' => today()->toDateString(),
+            'started_at' => today()->subDays(2)->toDateString(),
         ]);
         $harvestedEvent = $harvestedSeason->diaryEvents()->create([
             'user_id' => $harvestedFarmer->id,

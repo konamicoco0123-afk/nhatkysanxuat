@@ -8,7 +8,11 @@
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2">
                 <a class="btn btn-outline-success" href="{{ route('review.seasons.report', $season) }}">Xuất sổ nhật ký (PDF)</a>
-                <span class="badge text-bg-info align-self-start align-self-sm-center">Chế độ chỉ xem</span>
+                @if (auth()->user()->hasRole('officer'))
+                    <span class="badge text-bg-info align-self-start align-self-sm-center">Chế độ chỉ xem</span>
+                @else
+                    <span class="badge text-bg-info align-self-start align-self-sm-center">Chỉ xem nhật ký</span>
+                @endif
             </div>
         </div>
     </x-slot>

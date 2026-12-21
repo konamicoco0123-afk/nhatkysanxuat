@@ -37,6 +37,39 @@
         @endif
     </section>
 
+    <section class="card border-0 shadow-sm mb-4" aria-labelledby="expiring-heading">
+        <div class="card-header bg-white">
+            <h2 id="expiring-heading" class="h5 mb-0">Lô vật tư sắp hết hạn (30 ngày tới) <span class="badge text-bg-warning">{{ $expiringBatches->total() }}</span></h2>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 text-nowrap">
+                <thead class="table-light">
+                    <tr>
+                        <th scope="col">Vật tư</th>
+                        <th scope="col">Mã lô</th>
+                        <th scope="col">Hạn dùng</th>
+                        <th scope="col">Tồn còn lại</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($expiringBatches as $batch)
+                        <tr>
+                            <td>{{ $batch->material->name }}</td>
+                            <td>{{ $batch->batch_no }}</td>
+                            <td>{{ $batch->expiry_date->format('d/m/Y') }}</td>
+                            <td>{{ number_format((float) $batch->qty_remaining, 3, ',', '.') }} {{ $batch->material->unit }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4" class="py-3 text-center text-secondary">Không có lô vật tư sắp hết hạn còn tồn trong 30 ngày tới.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        @if ($expiringBatches->hasPages())
+            <div class="card-footer bg-white">{{ $expiringBatches->links('pagination::bootstrap-5') }}</div>
+        @endif
+    </section>
+
     <section class="card border-0 shadow-sm mb-4" aria-labelledby="low-stock-heading">
         <div class="card-header bg-white">
             <h2 id="low-stock-heading" class="h5 mb-0">Vật tư tồn thấp <span class="badge text-bg-warning">{{ $lowStockMaterials->total() }}</span></h2>

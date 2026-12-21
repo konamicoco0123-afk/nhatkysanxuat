@@ -159,6 +159,64 @@ class InventoryManagementTest extends TestCase
         $this->assertSame('expiring', app(InventoryService::class)->expiryStatus($soonBatch));
     }
 
+    public function test_inventory_expiry_alerts_are_paginated(): void
+    {
+        $this->travelTo('2026-12-20 12:00:00');
+        $officer = User::factory()->create(['role' => 'officer']);
+        $material = $this->createMaterial('Vật tư phân trang');
+
+        foreach (range(1, 16) as $number) {
+            $this->createBatch($material, sprintf('EXPIRY-%02d', $number), '2026-12-25', 1);
+        }
+
+        $this->actingAs($officer)
+            ->get(route('officer.inventory.index'))
+            ->assertOk()
+            ->assertSee('expiry_page=2');
+
+        $this->get(route('officer.inventory.index', ['expiry_page' => 2]))
+            ->assertOk()
+            ->assertSee('EXPIRY-16')
+            ->assertDontSee('EXPIRY-01');
+    }
+
+    public function test_review_alerts_show_only_positive_stock_expiring_within_30_days(): void
+    {
+        $this->travelTo('2026-12-20 12:00:00');
+        $officer = User::factory()->create(['role' => 'officer']);
+        $material = $this->createMaterial('Vật tư cảnh báo hạn');
+        $this->createBatch($material, 'ALERT-TODAY', '2026-12-20', 1);
+        $this->createBatch($material, 'ALERT-30-DAY', '2027-01-19', 1);
+        $this->createBatch($material, 'ALERT-EXPIRED', '2026-12-19', 1);
+        $this->createBatch($material, 'ALERT-31-DAY', '2027-01-20', 1);
+        $this->createBatch($material, 'ALERT-ZERO-STOCK', '2026-12-20', 0);
+
+        foreach (range(1, 17) as $number) {
+            $this->createBatch($material, sprintf('ALERT-PAGE-%02d', $number), '2026-12-25', 1);
+        }
+
+        $response = $this->actingAs($officer)
+            ->get(route('review.alerts.index'));
+
+        $response->assertOk()
+            ->assertSee('Lô vật tư sắp hết hạn (30 ngày tới)')
+            ->assertSee('ALERT-TODAY')
+            ->assertSee('ALERT-EXPIRED')
+            ->assertDontSee('ALERT-31-DAY')
+            ->assertDontSee('ALERT-ZERO-STOCK')
+            ->assertSee('expiring_page=2')
+            ->assertViewHas('expiringBatches', function ($batches): bool {
+                $this->assertSame(19, $batches->total());
+                $this->assertSame('expiring_page', $batches->getPageName());
+
+                return true;
+            });
+
+        $this->get(route('review.alerts.index', ['expiring_page' => 2]))
+            ->assertOk()
+            ->assertSee('ALERT-30-DAY');
+    }
+
     public function test_inventory_movements_page_shows_incoming_and_diary_linked_outgoing_stock(): void
     {
         $officer = User::factory()->create(['role' => 'officer']);

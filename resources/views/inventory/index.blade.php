@@ -64,6 +64,9 @@
                 </table>
             </div>
         </section>
+        @if ($expiryAlerts->hasPages())
+            <div class="mt-3">{{ $expiryAlerts->links('pagination::bootstrap-5') }}</div>
+        @endif
     @endif
 
     <section class="card border-0 shadow-sm" aria-labelledby="stock-heading">

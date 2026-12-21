@@ -31,8 +31,8 @@ class InventoryController extends Controller
             ->where('qty_remaining', '>', 0)
             ->whereDate('expiry_date', '<=', today()->addDays(30))
             ->orderBy('expiry_date')
-            ->limit(20)
-            ->get();
+            ->paginate(15, ['*'], 'expiry_page')
+            ->withQueryString();
 
         foreach ($expiryAlerts as $batch) {
             $batch->setAttribute('expiry_status', $this->inventoryService->expiryStatus($batch));
@@ -110,7 +110,7 @@ class InventoryController extends Controller
                 'Được phép sử dụng',
                 'Số lô',
                 'Tồn còn hạn',
-                'Tổng tồn tất cả lô',
+                'Tổng tồn vật tư (mọi lô)',
             ],
             function (mixed $stream) use ($today): void {
                 Material::query()

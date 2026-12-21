@@ -63,21 +63,62 @@
                                 <span class="badge text-bg-secondary">{{ $actionLabels[$auditLog->action] ?? $auditLog->action }}</span>
                             </td>
                             <td>
-                                @if ($auditLog->old_values !== null || $auditLog->new_values !== null)
-                                    <details>
-                                        <summary class="text-success">Xem dữ liệu thay đổi</summary>
-                                        <div class="mt-2">
-                                            @foreach (['Giá trị trước' => $auditLog->old_values, 'Giá trị sau' => $auditLog->new_values] as $label => $values)
-                                                @if ($values !== null)
-                                                    <h3 class="h6 mt-2">{{ $label }}</h3>
-                                                    <pre class="small bg-light border rounded p-2 text-wrap text-break">{{ json_encode($values, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre>
-                                                @endif
-                                            @endforeach
+                                @php
+                                    $oldValues = $auditLog->old_values ?? [];
+                                    $newValues = $auditLog->new_values ?? [];
+                                    $changedFields = [];
+
+                                    foreach (array_unique(array_merge(array_keys($oldValues), array_keys($newValues))) as $field) {
+                                        $hasOldValue = array_key_exists($field, $oldValues);
+                                        $hasNewValue = array_key_exists($field, $newValues);
+
+                                        if ($hasOldValue !== $hasNewValue || ($hasOldValue && $oldValues[$field] !== $newValues[$field])) {
+                                            $changedFields[] = $field;
+                                        }
+                                    }
+
+                                    $displayedFields = array_values(array_diff($changedFields, ['created_at', 'updated_at']));
+                                    $formatAuditValue = static function (mixed $value): string {
+                                        if (is_array($value) || is_object($value)) {
+                                            return json_encode($value, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '—';
+                                        }
+
+                                        if (is_bool($value)) {
+                                            return $value ? 'true' : 'false';
+                                        }
+
+                                        return $value === null ? '—' : (string) $value;
+                                    };
+                                @endphp
+                                <details>
+                                    <summary class="text-success">Xem dữ liệu thay đổi</summary>
+                                    @if ($displayedFields !== [])
+                                        <div class="table-responsive mt-2">
+                                            <table class="table table-sm table-bordered align-middle mb-0">
+                                                <thead class="table-light">
+                                                    <tr>
+                                                        <th scope="col">Trường</th>
+                                                        <th scope="col">Trước</th>
+                                                        <th scope="col">Sau</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @foreach ($displayedFields as $field)
+                                                        <tr>
+                                                            <th scope="row">{{ $field }}</th>
+                                                            <td class="text-break">{{ $formatAuditValue($oldValues[$field] ?? null) }}</td>
+                                                            <td class="text-break">{{ $formatAuditValue($newValues[$field] ?? null) }}</td>
+                                                        </tr>
+                                                    @endforeach
+                                                </tbody>
+                                            </table>
                                         </div>
-                                    </details>
-                                @else
-                                    <span class="text-secondary">Không có dữ liệu chi tiết</span>
-                                @endif
+                                    @elseif ($changedFields !== [])
+                                        <p class="small text-secondary mt-2 mb-0">Chỉ thay đổi thời gian cập nhật.</p>
+                                    @else
+                                        <p class="small text-secondary mt-2 mb-0">Không có dữ liệu thay đổi.</p>
+                                    @endif
+                                </details>
                             </td>
                         </tr>
                     @empty

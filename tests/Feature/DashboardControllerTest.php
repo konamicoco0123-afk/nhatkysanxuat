@@ -152,6 +152,25 @@ class DashboardControllerTest extends TestCase
         ));
     }
 
+    public function test_officer_dashboard_scales_the_largest_crop_harvest_to_100_percent(): void
+    {
+        $this->travelTo('2026-12-21 12:00:00');
+        $farm = Farm::create(['name' => 'Nông hộ thanh biểu đồ']);
+        $plot = $farm->plots()->create(['name' => 'Thửa thanh biểu đồ', 'area_m2' => 1000]);
+        $crop = Crop::create(['name' => 'Rau nhỏ']);
+        $season = $this->createSeason($plot, $crop, 'active');
+        $season->harvestLots()->create([
+            'lot_code' => 'OFFICER-DASH-SMALL-001',
+            'harvested_at' => '2026-12-20 09:00:00',
+            'quantity_kg' => '0.500',
+        ]);
+
+        $this->actingAs(User::factory()->create(['role' => 'officer']))
+            ->get(route('officer.dashboard'))
+            ->assertOk()
+            ->assertSee('style="width: 100.0%"', false);
+    }
+
     public function test_inspector_dashboard_shows_compliance_counts_and_recent_records(): void
     {
         $this->travelTo('2026-12-10 12:00:00');

@@ -37,10 +37,16 @@ abstract class DiaryEventRequest extends FormRequest
     public function rules(): array
     {
         $materialType = $this->input('type') === 'fertilizing' ? 'fertilizer' : 'pesticide';
+        $season = $this->route('season');
+        $eventAtRules = ['required', 'date', 'before_or_equal:now'];
+
+        if ($season instanceof Season) {
+            $eventAtRules[] = 'after_or_equal:'.$season->started_at->copy()->startOfDay()->format('Y-m-d H:i:s');
+        }
 
         return [
             'type' => ['required', 'in:sowing,fertilizing,spraying,other'],
-            'event_at' => ['required', 'date', 'before_or_equal:now'],
+            'event_at' => $eventAtRules,
             'material_batch_id' => [
                 'nullable',
                 'required_if:type,fertilizing,spraying',
@@ -79,6 +85,7 @@ abstract class DiaryEventRequest extends FormRequest
             'quantity.decimal' => 'Liều lượng chỉ được có tối đa 3 chữ số thập phân.',
             'quantity.gt' => 'Liều lượng phải lớn hơn 0.',
             'event_at.before_or_equal' => 'Thời điểm nhật ký không được ở tương lai.',
+            'event_at.after_or_equal' => 'Thời điểm nhật ký không được trước ngày bắt đầu mùa vụ.',
         ];
     }
 }
